@@ -16,7 +16,7 @@ services:
     dockerContext: ./apps/api
     # The free plan has no background workers, so Celery runs beside Uvicorn in the same container
     # (they also share the local recordings folder).
-    dockerCommand: sh -c "alembic upgrade head && (celery -A app.workers.celery_app.celery_app worker --pool=solo --loglevel=info &) && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'"
+    dockerCommand: sh /app/scripts/render_start.sh
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT
