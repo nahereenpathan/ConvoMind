@@ -3,6 +3,9 @@
 import os
 from functools import lru_cache
 from typing import List, Optional, Union
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,7 +53,9 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "mock"
     OPENAI_MODEL: str = "gpt-4o-mini"
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-1.5-flash"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_TRANSCRIPTION_MODEL: Optional[str] = None
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     LLM_TEMPERATURE: float = 0.2
     LLM_MAX_TOKENS: int = 4096
     LLM_TIMEOUT_SECONDS: int = 90
@@ -89,6 +94,30 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = "placeholder_secret"
     RAZORPAY_WEBHOOK_SECRET: str = "placeholder_webhook_secret"
 
+
+    @model_validator(mode="after")
+    def adapt_hosted_service_urls(self) -> "Settings":
+        """Accept plain hosted URLs: a Neon-style postgresql:// string and a single Redis URL."""
+        parts = urlsplit(self.DATABASE_URL)
+        if parts.scheme in ("postgres", "postgresql"):
+            # asyncpg wants ssl= instead of sslmode= and rejects channel_binding
+            query = [
+                ("ssl" if key == "sslmode" else key, value)
+                for key, value in parse_qsl(parts.query)
+                if key != "channel_binding"
+            ]
+            self.DATABASE_URL = urlunsplit(
+                ("postgresql+asyncpg", parts.netloc, parts.path, urlencode(query), parts.fragment)
+            )
+
+        # When only REDIS_URL is provided, use it for Celery too
+        default_redis_host = "redis://redis:6379/"
+        if not self.REDIS_URL.startswith(default_redis_host):
+            if self.CELERY_BROKER_URL.startswith(default_redis_host):
+                self.CELERY_BROKER_URL = self.REDIS_URL
+            if self.CELERY_RESULT_BACKEND.startswith(default_redis_host):
+                self.CELERY_RESULT_BACKEND = self.REDIS_URL
+        return self
 
     @property
     def cors_origins_list(self) -> List[str]:

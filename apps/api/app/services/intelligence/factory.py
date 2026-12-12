@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.services.intelligence.base import LLMProvider
 from app.services.intelligence.mock_provider import MockLLMProvider
 from app.services.intelligence.openai_provider import OpenAIProvider
+from app.services.intelligence.gemini_provider import GeminiProvider
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,10 @@ def get_llm_provider() -> LLMProvider:
             api_key=settings.OPENAI_API_KEY,
             model=settings.OPENAI_MODEL,
         )
+
+    elif provider_name == "gemini":
+        logger.info(f"Using GeminiProvider (model: {settings.GEMINI_MODEL}) for meeting intelligence.")
+        return GeminiProvider(model=settings.GEMINI_MODEL)
 
     else:
         logger.warning(

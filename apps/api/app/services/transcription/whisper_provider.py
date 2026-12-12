@@ -8,6 +8,7 @@ import httpx
 from app.core.config import settings
 from app.services.transcription.base import (
     TranscriptSegmentData,
+    TranscriptionError,
     TranscriptionPermanentError,
     TranscriptionProvider,
     TranscriptionResult,
@@ -37,6 +38,7 @@ class WhisperProvider(TranscriptionProvider):
         options: Optional[Dict[str, Any]] = None,
     ) -> TranscriptionResult:
         """Transcribe audio via OpenAI Whisper API or local faster-whisper STT engine."""
+        language = (options or {}).get("language")
         if not self.api_key or not self.api_key.strip():
             if audio_path.startswith("/dummy") or not os.path.exists(audio_path):
                 raise TranscriptionPermanentError(

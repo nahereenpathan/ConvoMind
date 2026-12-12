@@ -173,7 +173,9 @@ async def _async_process_meeting_intelligence(
                     workspace_id=meeting.workspace_id,
                     status=IntelligenceStatus.QUEUED,
                     provider=settings.LLM_PROVIDER,
-                    model=settings.OPENAI_MODEL if settings.LLM_PROVIDER == "openai" else "mock-gpt-4o",
+                    model={"openai": settings.OPENAI_MODEL, "gemini": settings.GEMINI_MODEL}.get(
+                        settings.LLM_PROVIDER.lower(), "mock-gpt-4o"
+                    ),
                     prompt_version="v1",
                     version=next_version,
                 )

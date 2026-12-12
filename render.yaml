@@ -1,0 +1,58 @@
+# Render Blueprint: FastAPI API + Celery worker in one free container, plus a free Render Key Value (Redis).
+# PostgreSQL (with pgvector) is hosted on Neon; paste its connection string into DATABASE_URL.
+# AI features use Google Gemini: paste a Gemini API key into GEMINI_API_KEY.
+services:
+  - type: keyvalue
+    name: convomind-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+  - type: web
+    name: convomind-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    # The free plan has no background workers, so Celery runs beside Uvicorn in the same container
+    # (they also share the local recordings folder).
+    dockerCommand: sh -c "alembic upgrade head && (celery -A app.workers.celery_app.celery_app worker --pool=solo --loglevel=info &) && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'"
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: convomind-redis
+          property: connectionString
+      - key: CORS_ORIGINS
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TRANSCRIPTION_PROVIDER
+        value: gemini
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_DIMENSION
+        value: "1536"
+      - key: DIARIZATION_PROVIDER
+        value: mock
+      - key: EMAIL_PROVIDER
+        value: mock
+      - key: MEDIA_PROVIDER
+        value: mock
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "50"

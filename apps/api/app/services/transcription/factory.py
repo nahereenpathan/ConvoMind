@@ -4,7 +4,8 @@ import logging
 from typing import Optional
 
 from app.core.config import settings
-from app.services.transcription.base import TranscriptionProvider
+from app.services.transcription.base import TranscriptionPermanentError, TranscriptionProvider
+from app.services.transcription.gemini_provider import GeminiTranscriptionProvider
 from app.services.transcription.mock_provider import MockTranscriptionProvider
 from app.services.transcription.whisper_provider import WhisperProvider
 
@@ -29,13 +30,20 @@ def get_transcription_provider(provider_override: Optional[str] = None) -> Trans
     if provider_override is not None:
         if provider_name == "whisper":
             return WhisperProvider()
+        if provider_name == "gemini":
+            return GeminiTranscriptionProvider()
         return MockTranscriptionProvider()
 
-    expected_class = WhisperProvider if provider_name == "whisper" else MockTranscriptionProvider
+    expected_class = {
+        "whisper": WhisperProvider,
+        "gemini": GeminiTranscriptionProvider,
+    }.get(provider_name, MockTranscriptionProvider)
     if _active_provider is None or not isinstance(_active_provider, expected_class):
         logger.info(f"Initializing transcription provider: {provider_name}")
         if provider_name == "whisper":
             _active_provider = WhisperProvider()
+        elif provider_name == "gemini":
+            _active_provider = GeminiTranscriptionProvider()
         elif provider_name == "mock":
             if settings.ENVIRONMENT == "production":
                 raise TranscriptionPermanentError(
@@ -45,7 +53,7 @@ def get_transcription_provider(provider_override: Optional[str] = None) -> Trans
             _active_provider = MockTranscriptionProvider()
         else:
             raise TranscriptionPermanentError(
-                f"Unknown TRANSCRIPTION_PROVIDER '{provider_name}'. Real speech-to-text requires 'whisper'.",
+                f"Unknown TRANSCRIPTION_PROVIDER '{provider_name}'. Real speech-to-text requires 'whisper' or 'gemini'.",
                 provider="factory",
             )
 

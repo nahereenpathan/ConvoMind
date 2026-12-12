@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.services.embedding.base import BaseEmbeddingProvider, EmbeddingPermanentError
 from app.services.embedding.mock_provider import MockEmbeddingProvider
 from app.services.embedding.openai_provider import OpenAIEmbeddingProvider
+from app.services.embedding.gemini_provider import GeminiEmbeddingProvider
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,12 @@ def get_embedding_provider(
             )
             return MockEmbeddingProvider()
         return OpenAIEmbeddingProvider()
+
+    elif provider_name == "gemini":
+        if not settings.GEMINI_API_KEY:
+            logger.warning("GEMINI_API_KEY is missing. Falling back to MockEmbeddingProvider for embeddings.")
+            return MockEmbeddingProvider()
+        return GeminiEmbeddingProvider()
 
     elif provider_name == "mock":
         return MockEmbeddingProvider()

@@ -215,6 +215,10 @@ class AiHealthService:
             if settings.OPENAI_API_KEY and settings.OPENAI_API_KEY.strip():
                 return "operational", "whisper_api", "OpenAI Whisper STT API provider configured."
             return "operational", "whisper_local", "Local faster-whisper STT engine active."
+        elif provider == "gemini":
+            if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+                return "operational", "gemini", "Gemini speech-to-text provider configured."
+            return "not_configured", "gemini", "Gemini API key missing for transcription."
         elif provider == "mock":
             return "operational", "mock", "Mock STT provider active."
         return "operational", provider, f"STT provider '{provider}' ready."
@@ -243,6 +247,10 @@ class AiHealthService:
             if settings.ENVIRONMENT != "production":
                 return "operational", "mock_fallback", "Mock LLM intelligence provider active (OpenAI API key unconfigured)."
             return "not_configured", "openai", "OpenAI API key missing for LLM provider."
+        elif provider == "gemini":
+            if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+                return "operational", "gemini", "Gemini LLM provider configured."
+            return "not_configured", "gemini", "Gemini API key missing for LLM provider."
         elif provider == "mock":
             return "operational", "mock", "Mock LLM intelligence provider active."
         return "not_configured", provider, f"LLM provider '{provider}' not configured."
